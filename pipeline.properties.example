@@ -1,0 +1,32 @@
+# Copy to pipeline.properties and start with -Dpipeline.config=pipeline.properties.
+# Any key can also be passed directly as a system property, e.g. -Dpipeline.upscaleFactor=4 (overrides the file).
+
+# --- models -----------------------------------------------------------------------------------------------
+pipeline.modelsDir=models
+# ISNET_GENERAL (default, Apache-2.0) | U2NET | U2NETP (Apache-2.0) | RMBG_1_4 (non-commercial licence)
+pipeline.segmentationModel=ISNET_GENERAL
+# ONNX Runtime threads per inference; defaults to the number of CPU cores
+#pipeline.inferenceThreads=8
+
+# --- upscaling --------------------------------------------------------------------------------------------
+# LANCZOS (default) | BICUBIC | AI (Real-ESRGAN, ~1000x slower on CPU, see README) | NONE
+pipeline.upscaleMethod=LANCZOS
+# 1, 2 or 4
+pipeline.upscaleFactor=2
+# Tile size for AI upscaling (smaller = less memory, slightly slower)
+pipeline.aiTileSize=256
+
+# --- limits -----------------------------------------------------------------------------------------------
+pipeline.maxUploadBytes=20971520
+pipeline.maxInputDimension=8000
+pipeline.maxInputPixels=25000000
+pipeline.minInputDimension=16
+# Upscale factor is reduced (uniformly) so the output never exceeds this many pixels. 16777216 = 4096x4096
+pipeline.maxOutputPixels=16777216
+# Inputs that already have transparency keep their alpha and skip background removal
+pipeline.skipRemovalIfTransparent=true
+
+# --- HTTP server ------------------------------------------------------------------------------------------
+pipeline.port=8080
+pipeline.storageDir=storage
+pipeline.maxConcurrentRequests=2

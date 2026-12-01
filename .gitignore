@@ -1,0 +1,8 @@
+target/
+models/*.onnx
+models/*.part
+storage/
+pipeline.properties
+# large local load-test sets (not committed; see README "Load testing")
+sample-images-hires/
+sample-images-hires-met/

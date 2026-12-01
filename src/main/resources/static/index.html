@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Image Cutout</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #667085; --border: #d0d5dd;
+    --accent: #2f6fed; --accent-text: #ffffff; --error-bg: #fdecea; --error-text: #a12622;
+    --ok: #1a7f45; --check-a: #ffffff; --check-b: #e4e7ec; --track: #e4e7ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b1f29; --text: #e6e9ef; --muted: #98a2b3; --border: #343b4a;
+      --accent: #5b8cff; --accent-text: #0b1020; --error-bg: #3a1717; --error-text: #ffb4ab;
+      --ok: #5fd08f; --check-a: #2a2f3b; --check-b: #222631; --track: #2a2f3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 28px 16px; text-align: center;
+          cursor: pointer; transition: border-color .15s, background .15s; }
+  #drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  #drop strong { color: var(--accent); }
+  #drop small { display: block; color: var(--muted); margin-top: 4px; }
+  .options { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-top: 16px; }
+  .options .spacer { flex: 1; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  select, button { font: inherit; border-radius: 8px; border: 1px solid var(--border);
+                   background: var(--card); color: var(--text); padding: 8px 12px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #hint { color: var(--muted); font-size: 13px; min-height: 20px; margin: 12px 0 0; }
+  #error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+           background: var(--error-bg); color: var(--error-text); }
+  .progress { margin-top: 12px; display: none; }
+  .progress .bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+  .progress .fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .progress .text { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+             margin: 24px 0 12px; }
+  .toolbar h2 { font-size: 16px; margin: 0; }
+  .bgs { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .bgs button { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .thumb { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .thumb img.pending { opacity: .45; }
+  .thumb .spinner { position: absolute; }
+  .meta { padding: 8px 10px 10px; font-size: 13px; }
+  .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .status { color: var(--muted); }
+  .status.done { color: var(--ok); }
+  .status.failed { color: var(--error-text); }
+  .meta a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .remove { border: none; background: none; color: var(--muted); padding: 0 2px; font-size: 16px; line-height: 1; }
+  .empty { color: var(--muted); text-align: center; padding: 32px 16px; border: 1px dashed var(--border); border-radius: 10px; }
+  .checker { background-color: var(--check-a);
+             background-image: linear-gradient(45deg, var(--check-b) 25%, transparent 25%),
+               linear-gradient(-45deg, var(--check-b) 25%, transparent 25%),
+               linear-gradient(45deg, transparent 75%, var(--check-b) 75%),
+               linear-gradient(-45deg, transparent 75%, var(--check-b) 75%);
+             background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent);
+             border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Product image cutout</h1>
+  <p class="sub">Upload one or many product photos. Each one has its background removed and is upscaled to a transparent PNG.</p>
+
+  <div class="card">
+    <div id="drop" tabindex="0" role="button" aria-label="Choose images">
+      <strong>Click to choose photos</strong> or drag them here
+      <small>Select as many as you like · JPEG, PNG or WebP · up to 20 MB each</small>
+      <input id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    </div>
+
+    <div class="options">
+      <label>Upscale method
+        <select id="method">
+          <option value="lanczos" selected>Lanczos (recommended)</option>
+          <option value="bicubic">Bicubic</option>
+          <option value="ai">AI – Real-ESRGAN (very slow)</option>
+          <option value="none">None</option>
+        </select>
+      </label>
+      <label>Factor
+        <select id="factor">
+          <option value="1">1×</option>
+          <option value="2" selected>2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <button id="go" class="primary" disabled>Process all</button>
+      <button id="stop" hidden>Stop</button>
+      <button id="zip" disabled>Download all (ZIP)</button>
+      <button id="clear" disabled>Clear</button>
+    </div>
+    <p id="hint"></p>
+    <div class="progress" id="progress">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="text" id="progressText"></div>
+    </div>
+    <div id="error"></div>
+  </div>
+
+  <div class="toolbar">
+    <h2 id="count">Images</h2>
+    <span class="bgs">Preview on
+      <button title="Checkerboard" data-bg="checker" class="checker"></button>
+      <button title="White" data-bg="#ffffff" style="background:#fff"></button>
+      <button title="Black" data-bg="#000000" style="background:#000"></button>
+      <button title="Blue" data-bg="#1d3b8a" style="background:#1d3b8a"></button>
+    </span>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty">No photos added yet.</div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const PARALLEL = 2;   // uploads in flight at once
+  // Served by the backend → same origin. Opened as a local file or from another dev server → talk to the backend directly.
+  const API = location.origin === 'http://localhost:8080' || location.origin === 'http://127.0.0.1:8080'
+    ? '/api/images' : 'http://localhost:8080/api/images';
+
+  /** @type {{id:number,file:File,origUrl:string,status:string,resultBlob?:Blob,resultUrl?:string,info?:string,error?:string,el:HTMLElement}[]} */
+  let items = [];
+  let nextId = 1, running = false, stopRequested = false, previewBg = 'checker';
+
+  $('drop').addEventListener('click', () => $('file').click());
+  $('drop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('file').click(); });
+  $('file').addEventListener('change', () => { addFiles($('file').files); $('file').value = ''; });
+  ['dragenter', 'dragover'].forEach(t => $('drop').addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  $('drop').addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  $('method').addEventListener('change', refresh);
+  $('go').addEventListener('click', processAll);
+  $('stop').addEventListener('click', () => { stopRequested = true; $('stop').disabled = true; });
+  $('zip').addEventListener('click', downloadZip);
+  $('clear').addEventListener('click', clearAll);
+  document.querySelectorAll('.bgs button').forEach(b => b.addEventListener('click', () => {
+    previewBg = b.dataset.bg;
+    items.forEach(applyBg);
+  }));
+
+  function addFiles(fileList) {
+    hideError();
+    const skipped = [];
+    for (const f of fileList) {
+      if (!TYPES.includes(f.type)) { skipped.push(`${f.name} (not JPEG/PNG/WebP)`); continue; }
+      if (f.size > MAX_BYTES) { skipped.push(`${f.name} (over 20 MB)`); continue; }
+      const item = { id: nextId++, file: f, origUrl: URL.createObjectURL(f), status: 'queued' };
+      item.el = document.createElement('div');
+      item.el.className = 'item';
+      $('grid').appendChild(item.el);
+      items.push(item);
+      render(item);
+    }
+    if (skipped.length) showError('Skipped: ' + skipped.join(', '));
+    refresh();
+  }
+
+  function render(item) {
+    const done = item.status === 'done';
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    const img = new Image();
+    img.src = done ? item.resultUrl : item.origUrl;
+    img.alt = item.file.name;
+    if (!done) img.className = 'pending';
+    thumb.appendChild(img);
+    if (item.status === 'processing') thumb.appendChild(Object.assign(document.createElement('div'), { className: 'spinner' }));
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const top = document.createElement('div');
+    top.className = 'row';
+    top.appendChild(Object.assign(document.createElement('div'), { className: 'name', textContent: item.file.name, title: item.file.name }));
+    if (!running || item.status !== 'processing') {
+      const rm = Object.assign(document.createElement('button'), { className: 'remove', textContent: '×', title: 'Remove' });
+      rm.addEventListener('click', () => removeItem(item));
+      top.appendChild(rm);
+    }
+    meta.appendChild(top);
+
+    const labels = { queued: 'Waiting', processing: 'Processing…', done: 'Done', failed: 'Failed' };
+    const status = Object.assign(document.createElement('div'), { className: 'status ' + item.status });
+    status.textContent = item.status === 'failed' ? `Failed: ${item.error}` : labels[item.status];
+    meta.appendChild(status);
+    if (done) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const a = Object.assign(document.createElement('a'), { href: item.resultUrl, download: outName(item), textContent: 'Download' });
+      row.append(a, Object.assign(document.createElement('span'), { className: 'status', textContent: item.info }));
+      meta.appendChild(row);
+    }
+    item.el.replaceChildren(thumb, meta);
+    applyBg(item);
+  }
+
+  function applyBg(item) {
+    const thumb = item.el.querySelector('.thumb');
+    if (!thumb) return;
+    const showBg = item.status === 'done';
+    thumb.classList.toggle('checker', showBg && previewBg === 'checker');
+    thumb.style.background = showBg && previewBg !== 'checker' ? previewBg : '';
+  }
+
+  async function processAll() {
+    const todo = items.filter(i => i.status === 'queued' || i.status === 'failed');
+    if (!todo.length) return;
+    running = true; stopRequested = false;
+    hideError();
+    $('stop').hidden = false; $('stop').disabled = false;
+    refresh();
+    const params = new URLSearchParams({ upscale: $('method').value, factor: $('factor').value });
+    let finished = 0, nextIndex = 0;
+    showProgress(0, todo.length);
+    // PARALLEL uploads in flight, matching the server's worker count (pipeline.maxConcurrentRequests = 2):
+    // while one photo is in the AI step, the other is being decoded/encoded, which measured +36% throughput.
+    const worker = async () => {
+     while (nextIndex < todo.length) {
+      const item = todo[nextIndex++];
+      if (stopRequested) break;
+      if (!items.includes(item)) continue;           // removed while waiting
+      item.status = 'processing'; item.error = null;
+      render(item);
+      const started = performance.now();
+      try {
+        const form = new FormData();
+        form.append('file', item.file);
+        let res;
+        try {
+          res = await fetch(API + '?' + params, { method: 'POST', body: form });
+        } catch (_) {
+          throw new Error('cannot reach the backend at http://localhost:8080');
+        }
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try { const j = await res.json(); msg = j.message || msg; } catch (_) { /* not JSON */ }
+          throw new Error(msg);
+        }
+        item.resultBlob = await res.blob();
+        if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+        item.resultUrl = URL.createObjectURL(item.resultBlob);
+        const secs = ((performance.now() - started) / 1000).toFixed(1);
+        item.info = `${res.headers.get('X-Image-Size') || ''} · ${secs}s`;
+        item.status = 'done';
+      } catch (e) {
+        item.status = 'failed';
+        item.error = e.message;
+      }
+      finished++;
+      if (items.includes(item)) render(item);
+      showProgress(finished, todo.length);
+     }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, worker));
+    running = false;
+    $('stop').hidden = true;
+    items.forEach(render);
+    refresh();
+    const failed = items.filter(i => i.status === 'failed').length;
+    if (stopRequested) $('progressText').textContent += ' · stopped';
+    if (failed) showError(`${failed} image(s) failed. Press "Process all" to retry them.`);
+  }
+
+  function showProgress(done, total) {
+    $('progress').style.display = 'block';
+    $('fill').style.width = (total ? 100 * done / total : 0) + '%';
+    $('progressText').textContent = `${done} of ${total} processed`;
+  }
+
+  function removeItem(item) {
+    if (running && item.status === 'processing') return;
+    URL.revokeObjectURL(item.origUrl);
+    if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+    item.el.remove();
+    items = items.filter(i => i !== item);
+    refresh();
+  }
+
+  function clearAll() {
+    if (running) return;
+    [...items].forEach(removeItem);
+    $('progress').style.display = 'none';
+    hideError();
+  }
+
+  function refresh() {
+    const pending = items.filter(i => i.status === 'queued' || i.status === 'failed').length;
+    const done = items.filter(i => i.status === 'done').length;
+    $('go').disabled = running || pending === 0;
+    $('go').textContent = pending && items.some(i => i.status === 'failed') && !items.some(i => i.status === 'queued')
+      ? `Retry failed (${pending})` : `Process all${pending ? ` (${pending})` : ''}`;
+    $('zip').disabled = running || done === 0;
+    $('zip').textContent = `Download all (ZIP)${done ? ` · ${done}` : ''}`;
+    $('clear').disabled = running || items.length === 0;
+    $('count').textContent = items.length ? `Images (${items.length})` : 'Images';
+    $('empty').style.display = items.length ? 'none' : 'block';
+    $('hint').textContent = $('method').value === 'ai'
+      ? 'AI upscaling runs on the CPU and can take 10 seconds to several minutes per image.'
+      : (items.length ? `${items.length} photo(s) added. Two photos are processed at a time, about 1–3 s each.` : '');
+  }
+
+  function outName(item) {
+    return item.file.name.replace(/\.[^.]+$/, '') + '-cutout.png';
+  }
+
+  // ---- ZIP (stored, no compression: PNGs are already compressed) -------------------------------------
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  async function downloadZip() {
+    const done = items.filter(i => i.status === 'done');
+    if (!done.length) return;
+    $('zip').disabled = true;
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    const used = new Set();
+    let offset = 0;
+    for (const item of done) {
+      let name = outName(item), n = 2;
+      while (used.has(name)) name = outName(item).replace(/\.png$/, `-${n++}.png`);
+      used.add(name);
+      const data = new Uint8Array(await item.resultBlob.arrayBuffer());
+      const nameBytes = enc.encode(name);
+      const crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+      local.setUint16(8, 0, true); local.setUint16(10, 0, true); local.setUint16(12, 0x21, true);
+      local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true); local.setUint16(28, 0, true);
+      parts.push(local, nameBytes, data);
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true);
+      cd.setUint16(10, 0, true); cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true);
+      cd.setUint16(28, nameBytes.length, true); cd.setUint32(42, offset, true);
+      central.push(cd, nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    }
+    const cdSize = central.reduce((s, p) => s + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, done.length, true); end.setUint16(10, done.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    const blob = new Blob([...parts, ...central, end], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'cutouts.zip' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('zip').disabled = false;
+  }
+
+  function showError(msg) { $('error').textContent = msg; $('error').style.display = 'block'; }
+  function hideError() { $('error').style.display = 'none'; }
+  refresh();
+</script>
+</body>
+</html>
