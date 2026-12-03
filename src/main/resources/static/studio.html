@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Research Studio</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec; --accent:#3b5bdb;
+          --good:#2b8a3e; --bad:#c92a2a; --warn:#e67700; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 24px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:19px; margin:0; }
+  header .sub { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: 400px 1fr; gap:20px; padding:20px 24px; max-width:1500px; margin:0 auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  .card h3 { font-size:14px; margin:14px 0 6px; }
+  label { display:block; font-weight:600; font-size:13px; margin:10px 0 3px; }
+  label small { font-weight:400; color:var(--muted); }
+  input[type=text], input[type=number], textarea, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  textarea { resize:vertical; min-height:54px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  details summary { cursor:pointer; font-weight:600; font-size:13px; margin-top:12px; }
+  .mode { display:flex; gap:14px; margin-top:6px; }
+  .mode label { font-weight:400; display:flex; gap:6px; align-items:center; margin:0; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:7px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; width:100%; margin-top:14px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .estimate { margin-top:10px; font-size:13px; color:var(--muted); }
+  .estimate b { color:var(--ink); }
+  .status { font-size:12px; color:var(--muted); margin-top:8px; }
+  .err { color:var(--bad); font-weight:600; margin-top:8px; white-space:pre-wrap; }
+  .steps { list-style:none; padding:0; margin:0; }
+  .steps li { display:grid; grid-template-columns:22px 1fr auto; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .steps li:last-child { border-bottom:0; }
+  .steps .d { color:var(--muted); font-size:12px; }
+  .steps .c { color:var(--muted); font-size:12px; text-align:right; white-space:nowrap; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; }
+  .tile { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .tile .n { font-size:22px; font-weight:700; }
+  .tile .l { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .bar { height:8px; border-radius:4px; background:var(--accent); display:inline-block; vertical-align:middle; }
+  .bar.l { background:#adb5bd; }
+  .pos { color:var(--good); font-weight:700; } .neg { color:var(--bad); font-weight:700; }
+  .videos { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; }
+  .video { border:1px solid var(--line); border-radius:8px; padding:12px; font-size:13px; }
+  .video .top { display:flex; justify-content:space-between; gap:8px; }
+  .score { font-weight:700; font-size:16px; }
+  .score.w { color:var(--good); } .score.l { color:var(--bad); }
+  .video .k { color:var(--muted); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:11px; background:#edf2ff; color:var(--accent); margin:2px 4px 2px 0; }
+  .pill.warn { background:#fff4e6; color:var(--warn); } .pill.good { background:#ebfbee; color:var(--good); } .pill.bad { background:#fff5f5; color:var(--bad); }
+  .idea { border-left:4px solid var(--accent); padding:8px 12px; margin:10px 0; background:#f8f9ff; border-radius:0 8px 8px 0; }
+  .idea .t { font-weight:700; }
+  .idea .f { font-size:13px; } .idea .f span { color:var(--muted); }
+  ul.plain { margin:6px 0; padding-left:18px; }
+  .history a { display:block; padding:5px 0; font-size:13px; color:var(--accent); text-decoration:none; border-bottom:1px solid var(--line); cursor:pointer; }
+  .muted { color:var(--muted); }
+  .hidden { display:none; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid #c5d0fa; border-top-color:var(--accent);
+             border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .banner { position:sticky; top:0; z-index:5; padding:10px 24px; font-weight:600; display:flex; gap:10px; align-items:center; }
+  .banner.running { background:#edf2ff; color:var(--accent); }
+  .banner.done { background:#ebfbee; color:var(--good); }
+  .banner.failed { background:#fff5f5; color:var(--bad); }
+  .banner .bar2 { flex:1; height:6px; background:#dbe4ff; border-radius:3px; overflow:hidden; }
+  .banner .bar2 i { display:block; height:100%; background:var(--accent); transition:width .4s; }
+  .steps li.running { background:#f5f7ff; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Content Research Studio</h1>
+  <span class="sub">Describe the client and what they want. The studio finds videos in their topic, has AI watch them, and suggests what to post.</span>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+  <section>
+    <form class="card" id="form" autocomplete="off">
+      <h2>1. Your problem</h2>
+      <label>Client / business name</label>
+      <input type="text" name="clientName" value="Nebula Gym">
+      <label>What do you want? <small>(goal)</small></label>
+      <textarea name="goal">Promote the gym to women and get more female members</textarea>
+      <div class="row">
+        <div><label>Target audience</label><input type="text" name="audience" value="Women 18-40"></div>
+        <div><label>Location</label><input type="text" name="location" value="Itahari, Nepal"></div>
+      </div>
+
+      <h2 style="margin-top:16px">2. Where to look</h2>
+      <label>TikTok search keywords <small>(comma or new line)</small></label>
+      <textarea name="tiktokKeywords">nepali gym girl, ladies gym nepal, women fitness nepal, female workout nepali</textarea>
+      <label>Instagram hashtags <small>(local ones work best)</small></label>
+      <input type="text" name="instagramHashtags" value="nepaligymgirl, fitnessnepal">
+      <label>Google Trends terms <small>(what people search)</small></label>
+      <input type="text" name="trendTerms" value="zumba, weight loss">
+      <div class="row">
+        <div><label>Trends region</label><input type="text" name="trendsGeo" value="NP"></div>
+        <div><label>Video languages to keep</label><input type="text" name="allowedLanguages" value="Nepali, English, Hindi"></div>
+      </div>
+      <label>Exclude videos mentioning <small>(other countries, brands…)</small></label>
+      <input type="text" name="excludeWords" value="kenya, karachi, doha, somali">
+
+      <details>
+        <summary>How much to collect</summary>
+        <div class="row3">
+          <div><label>Videos / keyword</label><input type="number" name="videosPerKeyword" value="5" min="5" max="40"></div>
+          <div><label>Reels / hashtag</label><input type="number" name="reelsPerHashtag" value="5" min="0" max="40"></div>
+          <div><label>Budget $</label><input type="number" name="budgetUsd" value="2" min="0.5" max="10" step="0.5"></div>
+        </div>
+        <div class="row3">
+          <div><label>Winners to watch</label><input type="number" name="winnersToAnalyse" value="8" min="0" max="20"></div>
+          <div><label>Losers to watch</label><input type="number" name="losersToAnalyse" value="3" min="0" max="8"></div>
+          <div><label>Comment videos</label><input type="number" name="commentVideos" value="6" min="0" max="10"></div>
+        </div>
+        <div class="row3"><div><label>Comments / video</label><input type="number" name="commentsPerVideo" value="30" min="10" max="60"></div></div>
+      </details>
+
+      <h2 style="margin-top:16px">3. Run</h2>
+      <div class="mode">
+        <label><input type="radio" name="mode" value="replay" checked> Replay saved data (free)</label>
+        <label><input type="radio" name="mode" value="live"> Live (Apify, costs money)</label>
+      </div>
+      <div class="estimate" id="estimate"></div>
+      <button type="submit" id="run">Run research</button>
+      <div class="status" id="serverStatus"></div>
+      <div class="err" id="formError"></div>
+    </form>
+    <div class="card history">
+      <h2>Past runs</h2>
+      <div id="history" class="muted">None yet.</div>
+    </div>
+  </section>
+
+  <section id="out">
+    <div class="card" id="intro">
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Market signals</b>: Google Trends shows what people in the region search for.</li>
+        <li><b>Find videos</b>: TikTok search and Instagram hashtags in the client's topic.</li>
+        <li><b>Rank</b>: each video is compared only with others from the same search, not by followers.</li>
+        <li><b>AI watches</b> the best and worst videos: hook, shots, on-screen text, sound, call to action.</li>
+        <li><b>Comments</b> show who is watching and what they ask.</li>
+        <li><b>Compare</b> winners with under-performers, then <b>suggest what to post</b>.</li>
+      </ol>
+      <p class="muted">Replay mode uses the data saved from the Nebula Gym test, so you can try it for free. Live mode runs everything on Apify for the numbers in the estimate.</p>
+    </div>
+    <div class="card hidden" id="progressCard">
+      <h2 id="jobTitle">Progress</h2>
+      <ul class="steps" id="steps"></ul>
+      <div class="err" id="jobError"></div>
+    </div>
+    <div id="report"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+let pollTimer = null;
+
+// ---------- tiny safe DOM helper: all text goes through textContent, links only http(s)
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "href") { if (/^https?:\/\//i.test(v)) { n.href = v; n.target = "_blank"; n.rel = "noopener noreferrer"; } }
+    else if (k === "style") n.style.cssText = v;
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+const money = (v) => "$" + Number(v || 0).toFixed(3);
+const cut = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
+
+function formData() {
+  const fd = new FormData(form);
+  const o = {};
+  for (const [k, v] of fd.entries()) o[k] = v;
+  for (const k of ["videosPerKeyword","reelsPerHashtag","winnersToAnalyse","losersToAnalyse","commentVideos","commentsPerVideo","budgetUsd"]) o[k] = Number(o[k]);
+  return o;
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {}));
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+  return body;
+}
+
+// ---------- estimate
+let estTimer = null;
+function scheduleEstimate() { clearTimeout(estTimer); estTimer = setTimeout(updateEstimate, 250); }
+async function updateEstimate() {
+  try {
+    const e = await api("/api/estimate", { method: "POST", body: JSON.stringify(formData()) });
+    const live = form.mode.value === "live";
+    $("estimate").replaceChildren(
+      el("span", {}, live ? "Estimated Apify cost: " : "Live run would cost about "), el("b", {}, money(e.total)),
+      el("span", {}, `  (videos ${money(e.tiktok)}, reels ${money(e.instagram)}, AI watching ${money(e.breakdown)}, comments ${money(e.comments)}, trends ${money(e.trends)})`),
+      live ? null : el("div", {}, "Replay mode: free"));
+    $("formError").textContent = "";
+  } catch (err) { $("formError").textContent = err.message; }
+}
+form.addEventListener("input", scheduleEstimate);
+
+// ---------- run
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("formError").textContent = "";
+  const data = formData();
+  if (data.mode === "live" && !confirm("Live mode spends Apify credit. Continue?")) return;
+  setRunning(true);
+  showBanner("running", [el("span", { class: "spinner" }), "Starting…"]);
+  try {
+    const r = await api("/api/jobs", { method: "POST", body: JSON.stringify(data) });
+    watch(r.id);
+    loadHistory();
+  } catch (err) {
+    $("formError").textContent = err.message;
+    showBanner("failed", ["❌ Could not start: " + err.message]);
+    setRunning(false);
+  }
+});
+
+function setRunning(on) {
+  const b = $("run");
+  b.disabled = on;
+  b.replaceChildren(...(on ? [el("span", { class: "spinner", style: "border-color:#fff8;border-top-color:#fff" }), " Running…"] : ["Run research"]));
+}
+function showBanner(kind, kids) {
+  const b = $("banner");
+  b.className = "banner " + kind;
+  b.replaceChildren(...kids);
+}
+
+function watch(id) {
+  clearTimeout(pollTimer);
+  $("intro").classList.add("hidden");
+  $("progressCard").classList.remove("hidden");
+  $("report").replaceChildren();
+  $("progressCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  const started = Date.now();
+  const tick = async () => {
+    try {
+      const job = await api("/api/jobs/" + encodeURIComponent(id));
+      renderProgress(job);
+      const steps = job.steps || [];
+      const finished = steps.filter(s => s.status !== "running").length;
+      const current = steps.find(s => s.status === "running");
+      const secs = Math.round((Date.now() - started) / 1000);
+      if (job.status === "done") {
+        const total = steps.reduce((t, s) => t + (s.seconds || 0), 0);
+        showBanner("done", [`✅ Finished · ${steps.length} steps · ${Math.max(secs, Math.round(total))} s · billed ${money(job.billedUsd)}. Results below.`]);
+        setRunning(false); renderReport(job); loadHistory(); return;
+      }
+      if (job.status === "failed") {
+        showBanner("failed", ["❌ Failed: " + (job.error || "unknown error")]);
+        setRunning(false); loadHistory(); return;
+      }
+      const pct = Math.min(95, Math.round(finished / 8 * 100));
+      showBanner("running", [el("span", { class: "spinner" }),
+        `Running… ${secs} s · step ${Math.min(finished + 1, 8)} of 8: ${current ? current.name : "starting"}`,
+        el("span", { class: "bar2" }, el("i", { style: `width:${pct}%` }))]);
+    } catch (err) { $("jobError").textContent = err.message; }
+    pollTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+const ICON = { running: "⏳", done: "✅", failed: "❌", skipped: "➖" };
+function renderProgress(job) {
+  const req = job.request || {};
+  $("jobTitle").textContent = `${req.clientName || "Run"}: ${job.status} · ${req.mode === "live" ? "live" : "replay"} · billed ${money(job.billedUsd)}`
+    + (job.estimate ? ` (estimate ${money(job.estimate.total)})` : "");
+  $("steps").replaceChildren(...(job.steps || []).map(s => el("li", { class: s.status },
+    s.status === "running" ? el("span", {}, el("span", { class: "spinner" })) : el("span", {}, ICON[s.status] || "•"),
+    el("div", {}, el("div", {}, s.name), el("div", { class: "d" }, s.detail || "")),
+    el("div", { class: "c" }, s.seconds != null ? s.seconds.toFixed(1) + " s" : "", s.billedUsd ? " · " + money(s.billedUsd) : ""))));
+  $("jobError").textContent = job.status === "failed" ? ("Failed: " + (job.error || "")) : "";
+}
+
+// ---------- report
+function renderReport(job) {
+  const r = job.result || {};
+  const a = r.advice || {};
+  const req = job.request || {};
+  const c = r.counts || {};
+  const secs = (job.steps || []).reduce((t, s) => t + (s.seconds || 0), 0);
+  const blocks = [];
+
+  blocks.push(el("div", { class: "card" },
+    el("h2", {}, `Results for ${req.clientName || "client"}`),
+    el("p", { class: "muted" }, "Goal: " + (req.goal || "")),
+    el("div", { class: "tiles" },
+      tile(c.tiktokVideos, "TikTok videos found"), tile(c.instagramReels, "Instagram reels"),
+      tile(c.videosWatched, "videos watched by AI"), tile(c.comments, "comments read"),
+      tile(money(job.billedUsd), "billed by Apify"), tile(Math.round(secs) + " s", "step time"))));
+
+  // ideas first: that's the answer
+  blocks.push(el("div", { class: "card" },
+    el("h2", {}, "What to post"),
+    el("p", { class: "muted" }, "Each idea says what it is based on."),
+    ...(a.ideas || []).map((i, n) => el("div", { class: "idea" },
+      el("div", { class: "t" }, `${n + 1}. ${i.title || ""}`),
+      field("Hook (first 3 s)", i.hook), field("Format", i.format), field("Length", i.length),
+      field("Script", Array.isArray(i.script) ? i.script.join(" → ") : i.script), field("Call to action", i.cta),
+      basedOn(i.basedOn))),
+    (a.ideas || []).length ? null : el("p", {}, "No ideas: not enough data.")));
+
+  blocks.push(el("div", { class: "card" },
+    el("h2", {}, "What's working / not working"),
+    el("h3", {}, "Working"), list((a.working || []).map(w => [el("b", {}, w.pattern || ""), " · ", w.evidence || ""])),
+    el("h3", {}, "Not working"), list((a.notWorking || []).map(w => [el("b", {}, w.pattern || ""), " · ", w.evidence || ""])),
+    el("h3", {}, "Winners vs under-performers (from what the AI saw)"),
+    patternTable(r.patterns || [])));
+
+  const qs = (r.comments && r.comments.questions) || [];
+  blocks.push(el("div", { class: "card" },
+    el("h2", {}, "What the audience asks"),
+    list((a.audienceAsks && a.audienceAsks.length ? a.audienceAsks : qs.map(q => q.text)).map(t => cut(t, 200)))));
+
+  if ((r.trends || []).length) {
+    blocks.push(el("div", { class: "card" },
+      el("h2", {}, "Market signals (Google Trends)"),
+      ...r.trends.map(t => el("div", {},
+        el("h3", {}, t.term),
+        (t.top || []).length + (t.rising || []).length === 0 ? el("p", { class: "muted" }, "Not enough searches in this region.") : null,
+        (t.top || []).length ? el("div", {}, el("span", { class: "muted" }, "Top: "), ...t.top.map(q => el("span", { class: "pill" }, `${q.query} ${q.value}`))) : null,
+        (t.rising || []).length ? el("div", {}, el("span", { class: "muted" }, "Rising: "), ...t.rising.map(q => el("span", { class: "pill good" }, `${q.query} ${q.value}`))) : null))));
+  }
+
+  blocks.push(el("div", { class: "card" }, el("h2", {}, "Winning videos (what the AI saw)"),
+    el("div", { class: "videos" }, ...(r.winners || []).map(v => videoCard(v, true)))));
+  if ((r.losers || []).length) {
+    blocks.push(el("div", { class: "card" }, el("h2", {}, "Under-performing videos (for contrast)"),
+      el("div", { class: "videos" }, ...r.losers.map(v => videoCard(v, false)))));
+  }
+  if ((r.instagramTop || []).length) {
+    blocks.push(el("div", { class: "card" }, el("h2", {}, "Top Instagram reels in these hashtags"),
+      el("table", {}, el("tr", {}, el("th", {}, "Score"), el("th", {}, "Tag"), el("th", {}, "Length"), el("th", {}, "Caption")),
+        ...r.instagramTop.map(p => el("tr", {}, el("td", {}, p.score + "×"), el("td", {}, p.group),
+          el("td", {}, (p.seconds || 0) + " s"), el("td", {}, el("a", { href: p.url }, cut(p.caption, 110) || "(no caption)")))))));
+  }
+  if ((a.cautions || []).length) {
+    blocks.push(el("div", { class: "card" }, el("h2", {}, "Cautions"), list(a.cautions.map(x => cut(x, 300)))));
+  }
+  const dl = el("a", { href: "#" }, "Download full result (JSON)");
+  dl.addEventListener("click", (e) => {
+    e.preventDefault();
+    const blob = new Blob([JSON.stringify(job, null, 2)], { type: "application/json" });
+    const u = URL.createObjectURL(blob); const t = document.createElement("a");
+    t.href = u; t.download = `research-${job.id}.json`; t.click(); URL.revokeObjectURL(u);
+  });
+  blocks.push(el("div", { class: "card" }, dl));
+  $("report").replaceChildren(...blocks);
+}
+
+function tile(n, label) { return el("div", { class: "tile" }, el("div", { class: "n" }, n ?? 0), el("div", { class: "l" }, label)); }
+function field(k, v) { return v ? el("div", { class: "f" }, el("span", {}, k + ": "), String(v)) : null; }
+function basedOn(v) {
+  if (!v) return null;
+  const s = String(v);
+  return el("div", { class: "f" }, el("span", {}, "Based on: "), /^https?:\/\//.test(s) ? el("a", { href: s }, cut(s, 70)) : s);
+}
+function list(items) {
+  if (!items.length) return el("p", { class: "muted" }, "Nothing clear yet.");
+  return el("ul", { class: "plain" }, ...items.map(i => el("li", {}, ...(Array.isArray(i) ? i : [i]))));
+}
+function patternTable(rows) {
+  if (!rows.length) return el("p", { class: "muted" }, "No AI breakdowns to compare.");
+  return el("table", {},
+    el("tr", {}, el("th", {}, "Feature"), el("th", {}, "Winners"), el("th", {}, "Under-performers"), el("th", {}, "Difference")),
+    ...rows.map(p => el("tr", {},
+      el("td", {}, p.feature),
+      el("td", {}, el("span", { class: "bar", style: `width:${p.winnersPct * 0.8}px` }), " ", p.winnersPct + "%"),
+      el("td", {}, el("span", { class: "bar l", style: `width:${p.losersPct * 0.8}px` }), " ", p.losersPct + "%"),
+      el("td", { class: p.difference > 0 ? "pos" : p.difference < 0 ? "neg" : "" }, (p.difference > 0 ? "+" : "") + p.difference))));
+}
+function videoCard(v, win) {
+  const b = v.breakdown || {};
+  const au = v.audience;
+  return el("div", { class: "video" },
+    el("div", { class: "top" },
+      el("span", { class: "score " + (win ? "w" : "l") }, v.score + "× its search"),
+      el("a", { href: v.url }, "open ↗")),
+    el("div", { class: "k" }, `${(v.views || 0).toLocaleString()} views · ${v.seconds || 0} s · search “${v.group || ""}”`),
+    b.offTarget ? el("span", { class: "pill bad" }, "excluded: " + b.offTarget) : null,
+    v.breakdown ? el("div", {},
+      el("div", {}, el("span", { class: "pill" }, b.format), el("span", { class: "pill" }, "hook: " + b.hookType),
+        b.hasSpeech ? el("span", { class: "pill" }, "speech") : el("span", { class: "pill" }, "music"),
+        b.soundRole ? el("span", { class: "pill" }, b.soundRole) : null),
+      field("Hook", cut(b.hookText, 180)), field("On screen", cut(b.onScreenText, 140)),
+      field("What it shows", cut(b.summary, 260)), field("CTA", cut(b.cta, 120)))
+      : el("div", { class: "muted" }, "Not watched by AI. Caption: " + cut(v.caption, 160)),
+    au ? el("div", { style: "margin-top:6px" },
+      el("span", { class: "pill " + (au.verdict.startsWith("warning") ? "warn" : au.verdict.startsWith("good") ? "good" : "") },
+        `comments: ${au.questions} questions, ${au.joinIntent} join-interest, ${au.appearance} about looks`),
+      el("div", { class: "k" }, au.verdict)) : null);
+}
+
+// ---------- history & status
+async function loadHistory() {
+  try {
+    const list = await api("/api/jobs");
+    if (!list.length) return;
+    $("history").replaceChildren(...list.map(j => {
+      const a = el("a", {}, `${ICON[j.status] || "•"} ${j.clientName} · ${j.mode} · ${money(j.billedUsd)} · ${j.createdAt.replace("T", " ").slice(0, 16)}`);
+      a.addEventListener("click", () => { $("banner").className = "banner hidden"; watch(j.id); });
+      return a;
+    }));
+  } catch (_) { /* ignore */ }
+}
+async function loadStatus() {
+  try {
+    const s = await api("/api/status");
+    $("serverStatus").textContent = `Apify token: ${s.apifyToken ? "set" : "not set (replay only)"} · saved data: ${s.replayDataAvailable ? "yes" : "no"}`;
+  } catch (err) { $("serverStatus").textContent = "Server not reachable: " + err.message; }
+}
+document.querySelectorAll("input[name=mode]").forEach(r => r.addEventListener("change", updateEstimate));
+loadStatus(); loadHistory(); updateEstimate();
+</script>
+</body>
+</html>

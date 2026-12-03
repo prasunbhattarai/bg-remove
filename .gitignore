@@ -6,3 +6,6 @@ pipeline.properties
 # large local load-test sets (not committed; see README "Load testing")
 sample-images-hires/
 sample-images-hires-met/
+# competitor video research output and Apify exports (contain other people's account data)
+research-output/
+dataset_*.csv
