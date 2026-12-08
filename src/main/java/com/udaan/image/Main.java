@@ -36,8 +36,16 @@ public final class Main {
     }
 
     private static void serve(PipelineConfig config) throws Exception {
+        HttpServer server;
+        try {
+            server = HttpServer.create(new InetSocketAddress(config.port()), 0);
+        } catch (java.net.BindException e) {
+            System.err.printf("Port %d is already in use by another program. Stop it, or start with a different port:%n"
+                    + "  java -Dpipeline.port=9090 -jar target/image-pipeline-1.0.0-all.jar serve%n", config.port());
+            System.exit(1);
+            return;
+        }
         ImageProcessingService service = new ImageProcessingService(config);
-        HttpServer server = HttpServer.create(new InetSocketAddress(config.port()), 0);
         server.createContext("/api/images", new ImageUploadHandler(service, config.storageDir()));
         byte[] page;
         try (var in = Main.class.getResourceAsStream("/static/index.html")) {

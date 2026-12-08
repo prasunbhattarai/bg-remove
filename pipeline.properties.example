@@ -27,6 +27,6 @@ pipeline.maxOutputPixels=16777216
 pipeline.skipRemovalIfTransparent=true
 
 # --- HTTP server ------------------------------------------------------------------------------------------
-pipeline.port=8080
+pipeline.port=8090
 pipeline.storageDir=storage
 pipeline.maxConcurrentRequests=2

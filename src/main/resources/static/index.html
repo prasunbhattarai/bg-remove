@@ -136,9 +136,9 @@
   const MAX_BYTES = 20 * 1024 * 1024;
   const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   const PARALLEL = 2;   // uploads in flight at once
-  // Served by the backend → same origin. Opened as a local file or from another dev server → talk to the backend directly.
-  const API = location.origin === 'http://localhost:8080' || location.origin === 'http://127.0.0.1:8080'
-    ? '/api/images' : 'http://localhost:8080/api/images';
+  // Served by the backend (any port) → same origin. Opened as a local file → talk to the backend on its default port.
+  const BACKEND = location.protocol === 'file:' ? 'http://localhost:8090' : location.origin;
+  const API = BACKEND + '/api/images';
 
   /** @type {{id:number,file:File,origUrl:string,status:string,resultBlob?:Blob,resultUrl?:string,info?:string,error?:string,el:HTMLElement}[]} */
   let items = [];
@@ -250,7 +250,7 @@
         try {
           res = await fetch(API + '?' + params, { method: 'POST', body: form });
         } catch (_) {
-          throw new Error('cannot reach the backend at http://localhost:8080');
+          throw new Error('cannot reach the backend at ' + BACKEND);
         }
         if (!res.ok) {
           let msg = `HTTP ${res.status}`;

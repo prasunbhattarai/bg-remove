@@ -204,13 +204,13 @@ Settings are taken from system properties (`-Dpipeline.xxx=...`) or from a file
 | `pipeline.skipRemovalIfTransparent` | `true` | inputs that are already cut out keep their alpha |
 | `pipeline.inferenceThreads` | CPU cores | ONNX Runtime intra-op threads |
 | `pipeline.aiTileSize` | 256 | tile size for Real-ESRGAN |
-| `pipeline.port`, `storageDir`, `maxConcurrentRequests` | 8080, `storage`, 2 | HTTP server |
+| `pipeline.port`, `storageDir`, `maxConcurrentRequests` | 8090, `storage`, 2 | HTTP server |
 
 ## 5. Running
 
 **Server and upload page**
 
-Run `serve`, then open **http://localhost:8080/** in a browser. The page lets you pick or drag in **any number
+Run `serve`, then open **http://localhost:8090/** in a browser. The page lets you pick or drag in **any number
 of photos**, choose the upscale method and factor, and process them all (2 at a time). Each photo shows its
 status, results can be previewed on a checkerboard, white, black or blue background, and you can download them
 one by one or all at once as a ZIP. You can also set the options on the API directly with
@@ -218,10 +218,10 @@ one by one or all at once as a ZIP. You can also set the options on the API dire
 
 ```bash
 java -jar target/image-pipeline-1.0.0-all.jar serve
-curl -F "file=@product.jpg" http://localhost:8080/api/images -o product.png -D -     # multipart
-curl --data-binary @product.jpg -H "Content-Type: image/jpeg" http://localhost:8080/api/images -o product.png
-curl http://localhost:8080/api/images/<X-Image-Id>            # processed PNG again
-curl http://localhost:8080/api/images/<X-Image-Id>/original   # the untouched upload
+curl -F "file=@product.jpg" http://localhost:8090/api/images -o product.png -D -     # multipart
+curl --data-binary @product.jpg -H "Content-Type: image/jpeg" http://localhost:8090/api/images -o product.png
+curl http://localhost:8090/api/images/<X-Image-Id>            # processed PNG again
+curl http://localhost:8090/api/images/<X-Image-Id>/original   # the untouched upload
 ```
 Response: `200 image/png` with the headers `X-Image-Id`, `X-Image-Size` and `X-Processing-Time-Ms`. Errors come
 back as JSON, for example `{"error":"CORRUPTED_IMAGE","message":"..."}`. The possible codes are `EMPTY_FILE`,

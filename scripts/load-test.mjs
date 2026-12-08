@@ -1,6 +1,6 @@
 // Load test for the image pipeline server. Node 18+ (uses built-in fetch/FormData), no dependencies.
 //
-//   node scripts/load-test.mjs <imageDir> [--concurrency=2] [--url=http://localhost:8080/api/images]
+//   node scripts/load-test.mjs <imageDir> [--concurrency=2] [--url=http://localhost:8090/api/images]
 //                              [--upscale=lanczos] [--factor=2] [--repeat=1]
 //
 // Uploads every .jpg/.png/.webp in <imageDir> (multipart, like the web page) with N requests in flight,
@@ -12,7 +12,7 @@ import { execFileSync } from 'child_process';
 const args = Object.fromEntries(process.argv.slice(3).map(a => a.replace(/^--/, '').split('=')));
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node scripts/load-test.mjs <imageDir> [--concurrency=2] ...'); process.exit(2); }
-const url = args.url ?? 'http://localhost:8080/api/images';
+const url = args.url ?? 'http://localhost:8090/api/images';
 const concurrency = +(args.concurrency ?? 2);
 const repeat = +(args.repeat ?? 1);
 const query = new URLSearchParams({ upscale: args.upscale ?? 'lanczos', factor: args.factor ?? '2' });
