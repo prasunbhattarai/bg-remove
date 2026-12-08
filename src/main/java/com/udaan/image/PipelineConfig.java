@@ -73,7 +73,7 @@ public record PipelineConfig(
                 Integer.parseInt(p.getProperty("pipeline.inferenceThreads",
                         String.valueOf(Runtime.getRuntime().availableProcessors()))),
                 Path.of(p.getProperty("pipeline.storageDir", "storage")),
-                Integer.parseInt(p.getProperty("pipeline.port", "8080")),
+                Integer.parseInt(p.getProperty("pipeline.port", "8090")),
                 Integer.parseInt(p.getProperty("pipeline.maxConcurrentRequests", "2")));
     }
 
